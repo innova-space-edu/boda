@@ -3021,6 +3021,55 @@
     renderInvites();renderFamilies();renderGuests();
   };
 
+
+  function setupReconfirmation(){
+    const menu=document.getElementById('adminMobileMenu'),base=document.getElementById('createSection');
+    if(!menu||!base)return;
+    const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
+    const button=(text,fn)=>{const b=make('button',text,'mini-button compact-button');b.type='button';b.onclick=fn;return b};
+    const selected=new Set();let people=[],links=[],results=[],busy=false,side='all',filter='all',search='';
+    const create=make('section',undefined,'dashboard-section'),report=make('section',undefined,'dashboard-section');create.id='reconfirmCreateSection';report.id='reconfirmResultsSection';base.after(create,report);
+    const createNav=make('button','Reconfirmar asistencia','nav-item'),reportNav=make('button','Resultados definitivos','nav-item');
+    for(const [nav,section] of [[createNav,create],[reportNav,report]]){nav.type='button';nav.dataset.section=section.id;nav.onclick=()=>{setSection(section.id);document.getElementById('sectionTitle').textContent=nav.textContent;refresh()};menu.append(nav)}
+    const css=make('style');css.textContent=`
+      .rc-admin{background:#fffcf7;border:1px solid #e6dccb;border-radius:18px;padding:20px;margin:12px 0}.rc-admin h2{color:#795b2f}.rc-controls{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.rc-controls input,.rc-controls select{flex:1;min-width:130px}.rc-directory{max-height:420px;overflow:auto}.rc-person{display:flex;gap:10px;align-items:center;border-bottom:1px solid #eee5d6;padding:10px 3px}.rc-person input{width:auto!important;margin:0!important}.rc-person-info{flex:1;min-width:0}.rc-person-info small{display:block;color:#756c60}.rc-pill{display:inline-block;border-radius:20px;padding:5px 9px;font-size:12px;white-space:nowrap}.rc-si{background:#eaf1e3;color:#3c5739}.rc-no{background:#faeeeb;color:#925448}.rc-pending{background:#fbf2dc;color:#876823}.rc-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}.rc-metrics>div{padding:12px;border-radius:12px}.rc-metrics strong{display:block;font-size:25px}.rc-link-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-bottom:1px solid #eee5d6;padding:12px 0}.rc-link-row>div{flex:1;min-width:160px}.rc-admin .green-button{margin-top:12px}.rc-admin-status{color:#795b2f;min-height:20px}.rc-admin button{max-width:100%}@media(max-width:600px){.rc-admin{padding:12px}.rc-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.rc-person{flex-wrap:wrap}}
+    `;document.head.append(css);
+    function url(token){return new URL('reconfirmar.html?r='+encodeURIComponent(token),location.href).href}
+    const norm=v=>String(v||'').trim().toLowerCase();
+    function original(v){return v==='si'||v==='Sí asistiré'?'Sí':v==='no'||v==='No podré asistir'?'No':'Pendiente'}
+    function directory(){
+      const out=weddingListRows.filter(l=>['novio','novia'].includes(l.lado)).map(l=>({key:'l:'+l.id,id:l.id,kind:'l',name:l.nombre,side:l.lado,original:original(l.asistencia_estado),phone:l.whatsapp||''}));
+      for(const g of buildAttendanceDirectory(allGuests,allInvites,weddingListRows)){
+        if(g._pending||g._familyUnit||g._manualListId||!['novio','novia'].includes(g._side))continue;
+        if(weddingListRows.some(l=>l.invitacion_id===g.invitacion_id&&norm(l.nombre)===norm(g.nombre)))continue;
+        out.push({key:'g:'+g.id,id:g.id,kind:'g',name:g.nombre,side:g._side,original:original(g.asistencia),phone:g.contacto_integrante||g.telefono||''});
+      }
+      return out.sort((a,b)=>a.name.localeCompare(b.name,'es'));
+    }
+    const resultKey=r=>r.lista_id?'l:'+r.lista_id:r.invitado_id?'g:'+r.invitado_id:'archived:'+r.id;
+    const status=make('p','','rc-admin-status');status.setAttribute('role','status');
+    const createBox=make('div',undefined,'rc-admin');create.append(createBox);createBox.append(make('h2','Confirmación definitiva'),make('p','Selecciona invitados y genera un enlace. Cada persona responderá en orden. Las respuestas originales se conservan.'));
+    const controls=make('div',undefined,'rc-controls'),sideSelect=make('select'),searchInput=make('input');searchInput.type='search';searchInput.placeholder='Buscar invitado';for(const [v,t] of [['all','Ambos grupos'],['novio','Novio'],['novia','Novia']]){const opt=make('option',t);opt.value=v;sideSelect.append(opt)}controls.append(sideSelect,searchInput);createBox.append(controls);
+    const list=make('div',undefined,'rc-directory'),selection=make('p','0 seleccionados'),actions=make('div',undefined,'rc-controls');const createBtn=make('button','Generar enlace de confirmación','green-button');createBtn.type='button';createBox.append(actions,list,selection,createBtn,status);
+    const generated=make('div',undefined,'rc-admin');generated.hidden=true;create.append(generated);
+    const reportBox=make('div',undefined,'rc-admin');report.append(reportBox);
+    const resultControls=make('div',undefined,'rc-controls'),resultFilter=make('select'),resultSearch=make('input');resultSearch.type='search';resultSearch.placeholder='Buscar en resultados';for(const [v,t] of [['all','Todos'],['si','Sí asistirán'],['no','No asistirán'],['pending','Sin respuesta'],['missing','Sin enlace']]){const o=make('option',t);o.value=v;resultFilter.append(o)}resultControls.append(resultFilter,resultSearch);
+    const stats=make('div'),resultList=make('div'),linkList=make('div');reportBox.append(make('h2','Resultados de reconfirmación'),make('p','Recuento definitivo independiente de la confirmación original.'),button('Actualizar',()=>refresh()),stats,resultControls,resultList,make('h3','Enlaces generados'),linkList);
+    function filtered(){return people.filter(p=>(side==='all'||p.side===side)&&norm(p.name).includes(norm(search)))}
+    actions.append(button('Seleccionar disponibles',()=>{for(const p of filtered())if(!results.some(r=>resultKey(r)===p.key)&&selected.size<100)selected.add(p.key);renderCreate()}),button('Limpiar selección',()=>{selected.clear();renderCreate()}));
+    sideSelect.onchange=()=>{side=sideSelect.value;renderCreate()};searchInput.oninput=()=>{search=searchInput.value;renderCreate()};
+    function renderCreate(){list.replaceChildren();const existing=new Set(results.map(resultKey));for(const p of filtered()){const row=make('label',undefined,'rc-person'),check=make('input');check.type='checkbox';check.disabled=busy||existing.has(p.key);check.checked=selected.has(p.key);check.onchange=()=>{if(check.checked&&selected.size<100)selected.add(p.key);else selected.delete(p.key);renderCreate()};const info=make('div',undefined,'rc-person-info');info.append(make('strong',p.name),make('small',(p.side==='novio'?'Novio':'Novia')+' · Original: '+p.original+(existing.has(p.key)?' · Enlace generado':'')));row.append(check,info);list.append(row)}selection.textContent=selected.size+' personas seleccionadas';createBtn.disabled=busy||!selected.size}
+    function showLink(token,host,names,phone){host.hidden=false;host.replaceChildren(make('h3','Enlace de confirmación'),make('p',names));const input=make('input');input.readOnly=true;input.value=url(token);host.append(input,button('Copiar enlace',()=>copyText(input.value)),button('WhatsApp',()=>window.open('https://wa.me/'+cleanPhone(phone||'')+'?text='+encodeURIComponent('¡Hola! Ya falta poco para nuestra boda del 6 de febrero de 2027. Confirma tu asistencia y revisa el itinerario: '+input.value),'_blank','noopener,noreferrer')))}
+    createBtn.onclick=async()=>{if(busy)return;busy=true;renderCreate();status.textContent='Generando enlace…';const picked=[...selected].map(k=>people.find(p=>p.key===k)).filter(Boolean);try{const r=await client.rpc('reconfirmar_crear_grupo',{p_lista:picked.filter(p=>p.kind==='l').map(p=>p.id),p_invitados:picked.filter(p=>p.kind==='g').map(p=>p.id)});if(r.error)throw r.error;selected.clear();showLink(r.data,generated,picked.map(p=>p.name).join(', '),picked[0]?.phone);status.textContent='Enlace creado correctamente.';await refresh()}catch(e){status.textContent=e.message||'No se pudo crear el enlace.'}finally{busy=false;renderCreate()}};
+    resultFilter.onchange=()=>{filter=resultFilter.value;renderReport()};resultSearch.oninput=renderReport;
+    function renderReport(){stats.replaceChildren();resultList.replaceChildren();linkList.replaceChildren();const map=new Map(results.map(r=>[resultKey(r),r]));for(const group of ['all','novio','novia']){const subset=people.filter(p=>group==='all'||p.side===group),rows=results.filter(r=>(r.lista_id||r.invitado_id)&&(group==='all'||r.lado===group));stats.append(make('h3',group==='all'?'Total general':attendanceSideTitle(group)));const m=make('div',undefined,'rc-metrics');for(const [label,n,cls] of [['Sí asistirán',rows.filter(r=>r.respuesta==='si').length,'rc-si'],['No asistirán',rows.filter(r=>r.respuesta==='no').length,'rc-no'],['Sin respuesta',rows.filter(r=>!r.respuesta).length,'rc-pending'],['Sin enlace',subset.filter(p=>!map.has(p.key)).length,'rc-pending']]){const v=make('div',undefined,cls);v.append(make('strong',String(n)),make('span',label));m.append(v)}stats.append(m)}
+      for(const p of people){const r=map.get(p.key),state=r?(r.respuesta||'pending'):'missing';if(filter!=='all'&&filter!==state||!norm(p.name).includes(norm(resultSearch.value)))continue;const row=make('div',undefined,'rc-person'),info=make('div',undefined,'rc-person-info');info.append(make('strong',p.name),make('small',p.side+' · Original: '+p.original));row.append(info,make('span',state==='si'?'Sí asistiré':state==='no'?'No asistiré':state==='missing'?'Sin enlace':'Sin respuesta','rc-pill rc-'+(state==='missing'?'pending':state)));resultList.append(row)}
+      for(const l of links){const members=results.filter(r=>r.enlace_id===l.id).sort((a,b)=>a.posicion-b.posicion),row=make('div',undefined,'rc-link-row'),info=make('div');info.append(make('strong',members.map(r=>r.nombre).join(', ')),make('small',' · '+members.filter(r=>r.respuesta).length+'/'+members.length+' respuestas'));row.append(info,button('Copiar',()=>copyText(url(l.token))),button('WhatsApp',()=>window.open('https://wa.me/?text='+encodeURIComponent('¡Confirma tu asistencia a nuestra boda! '+url(l.token)),'_blank','noopener,noreferrer')));linkList.append(row)}
+    }
+    async function refresh(){try{const [a,b]=await Promise.all([client.from('reconfirmaciones').select('id,token,activa,creada_at').order('creada_at',{ascending:false}),client.from('reconfirmacion_invitados').select('*')]);if(a.error||b.error)throw a.error||b.error;links=a.data||[];results=b.data||[];people=directory();for(const r of results)selected.delete(resultKey(r));renderCreate();renderReport()}catch(e){status.textContent='No se pudieron cargar las reconfirmaciones: '+e.message}}
+    const previous=loadAdminData;loadAdminData=async function(){await previous();if(create.classList.contains('active')||report.classList.contains('active'))await refresh()};
+  }
+
   setupCreateMode();
   setupCreateFromWeddingList();
   setupCompactInvitationComposer();
@@ -3029,6 +3078,7 @@
   setupInvitationSideNavigation();
   patchRenderers();
   patchAttendanceDeletionRenderers();
+  setupReconfirmation();
   setupGeneratedShareControls();
 
   if (!document.getElementById('adminPanel').classList.contains('hidden')) loadAdminData();
