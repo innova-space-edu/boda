@@ -932,6 +932,28 @@
       #attendanceGuestSides .confirmed-status{display:inline-block;background:#eaf1e3;color:#3c5739;border-radius:20px;padding:5px 9px;font-size:12px;white-space:nowrap}
       #attendanceGuestSides .attendance-row-actions .mini-button{font-size:12px;padding:6px 9px;min-height:0;line-height:1.25}
       @media(max-width:600px){#attendanceGuestSides .confirmed-attendance-panel{padding:12px}#attendanceGuestSides .attendance-side-metrics{gap:6px}#attendanceGuestSides .attendance-side-metric{padding:10px 6px}#attendanceGuestSides .admin-table td{padding:9px}}
+      #familyList .confirmation-directory{background:#fffcf7;border:1px solid #e8dece;border-radius:18px;padding:20px}
+      #familyList .attendance-side-metric:nth-child(1){background:#eaf1e3;color:#3c5739}
+      #familyList .attendance-side-metric:nth-child(2){background:#faeeeb;color:#925448}
+      #familyList .attendance-side-metric:nth-child(3){background:#fbf2dc;color:#876823}
+      #familyList .confirmation-table{width:100%;border-collapse:separate;border-spacing:0;table-layout:auto}
+      #familyList .confirmation-table th,#familyList .confirmation-table td{padding:10px 12px;vertical-align:middle}
+      #familyList .confirmation-family-row td{background:#f1ede3;border-top:1px solid #e5dac8}
+      .confirmation-family-bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+      .confirmation-family-bar strong{color:#795b2f;font-size:15px}
+      .confirmation-family-meta{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px;align-items:center}
+      .confirmation-state{display:inline-block;border-radius:20px;padding:4px 9px;font-size:12px;font-weight:600}
+      .confirmation-state.state-si{background:#eaf1e3;color:#3c5739}
+      .confirmation-state.state-no{background:#faeeeb;color:#925448}
+      .confirmation-state.state-pending{background:#fbf2dc;color:#876823}
+      .confirmation-menu{position:relative;width:max-content;max-width:100%}
+      .confirmation-menu summary{cursor:pointer;list-style:none;border:1px solid #d6c5a5;border-radius:8px;padding:7px 10px;background:#fffdf8;color:#795b2f;font-size:12px;white-space:nowrap}
+      .confirmation-menu summary::-webkit-details-marker{display:none}
+      .confirmation-menu summary::after{content:' ▾'}
+      .confirmation-menu-items{position:absolute;right:0;top:calc(100% + 4px);z-index:20;min-width:210px;display:grid;gap:5px;background:#fffdf8;border:1px solid #ded2be;border-radius:10px;padding:7px;box-shadow:0 8px 22px #40341f22}
+      .confirmation-menu-items button{width:100%!important;margin:0!important;text-align:left;font-size:12px;padding:8px}
+      #familyList .confirmation-person-row td:first-child{padding-left:22px}
+      @media(max-width:680px){#familyList .confirmation-directory{padding:10px}#familyList .confirmation-table,#familyList .confirmation-table tbody{display:block}#familyList .confirmation-table thead{display:none}#familyList .confirmation-family-row,#familyList .confirmation-family-row td{display:block;width:100%}#familyList .confirmation-person-row{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #eee4d5;padding:8px 0}#familyList .confirmation-person-row td{display:block;padding:5px 8px!important;min-width:0;overflow-wrap:anywhere}#familyList .confirmation-person-row td:first-child{font-weight:600}#familyList .confirmation-family-bar{align-items:flex-start}}
     `;document.head.append(css);
     const td=(tr,label,value)=>{
       const cell=document.createElement('td');cell.dataset.label=label;
@@ -967,32 +989,52 @@
       actions.append(remove);return actions;
     }
     function groupKey(g){return g.invitacion_id?'invite:'+g.invitacion_id:g._pending?'pending:'+g.id:confirmationGroupKey(g);}
+    function confirmationMenu(buttons){
+      const details=document.createElement('details');details.className='confirmation-menu';
+      const trigger=document.createElement('summary');trigger.textContent='Acciones';details.append(trigger);
+      const menu=document.createElement('div');menu.className='confirmation-menu-items';
+      for(const button of buttons){button.addEventListener('click',()=>{details.open=false;});menu.append(button);}
+      details.append(menu);
+      details.addEventListener('toggle',()=>{if(details.open)document.querySelectorAll('.confirmation-menu[open]').forEach(other=>{if(other!==details)other.open=false;});});
+      details.addEventListener('keydown',event=>{if(event.key==='Escape'){details.open=false;trigger.focus();}});
+      return details;
+    }
     function renderSideGroups(container,side,rows){
       const {section,visible}=makeAttendanceSide(side,rows,'families',renderFamilies);
+      section.classList.add('confirmation-directory');
       const groups=new Map();
       for(const guest of rows){const key=groupKey(guest);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(guest);}
-      const visibleKeys=new Set(visible.map(groupKey));
-      for(const [key,guests] of groups){
-        if(!visibleKeys.has(key))continue;
-        const first=guests[0],card=document.createElement('article');card.className='family-card';
-        const header=document.createElement('div');header.className='family-header';header.style.flexWrap='wrap';
-        const title=document.createElement('div'),h=document.createElement('h3'),p=document.createElement('p');
-        h.textContent=normalizeRow(first).familia;
-        const counts=attendanceCounts(guests);
-        p.textContent=counts.si+' asiste(n) · '+counts.no+' no asiste(n) · '+counts.pending+' sin respuesta'+(counts.familyNo?' · familia no asiste':'')+(counts.familyPending?' · familia sin respuesta':'');
-        title.append(h,p);header.append(title);
-        const response=guests.find(g=>!g._pending);
-        if(response)header.append(deleteAttendanceButton('Eliminar confirmación',b=>removeAttendance(response,true,b)));
-        else if(guests.length>1&&first.invitacion_id){const b=document.createElement('button');b.type='button';b.className='mini-button compact-button';b.textContent='Confirmar invitación';b.onclick=()=>editPending(first);header.append(b);}
-        card.append(header);
-        const table=document.createElement('table');table.className='mini-table';
-        const head=document.createElement('thead'),tr=document.createElement('tr');
-        for(const label of ['Persona','Estado','Contacto','Acciones']){const th=document.createElement('th');th.textContent=label;tr.append(th);}head.append(tr);table.append(head);
-        const body=document.createElement('tbody');
-        for(const g of guests){const r=normalizeRow(g),row=document.createElement('tr');td(row,'Persona',r.asistente+(g._familyUnit?' (familia)':''));td(row,'Estado',r.estado);td(row,'Contacto',r.contacto||'Sin contacto');td(row,'Acciones',rowAction(g));body.append(row);}
-        table.append(body);card.append(table);section.append(card);
+      const visibleSet=new Set(visible);
+      const table=document.createElement('table');table.className='mini-table confirmation-table';
+      const head=document.createElement('thead'),heading=document.createElement('tr');
+      for(const label of ['Persona','Estado','Contacto','Acciones']){const th=document.createElement('th');th.scope='col';th.textContent=label;heading.append(th);}head.append(heading);table.append(head);
+      const body=document.createElement('tbody');
+      for(const guests of groups.values()){
+        const shown=guests.filter(g=>visibleSet.has(g));if(!shown.length)continue;
+        const first=guests[0],counts=attendanceCounts(guests);
+        const group=document.createElement('tr');group.className='confirmation-family-row';
+        const cell=document.createElement('td');cell.colSpan=4;
+        const bar=document.createElement('div');bar.className='confirmation-family-bar';
+        const info=document.createElement('div'),name=document.createElement('strong'),meta=document.createElement('div');meta.className='confirmation-family-meta';
+        name.textContent=normalizeRow(first).familia;info.append(name,meta);
+        for(const [key,label,value] of [['si','confirmados',counts.si],['no','no asisten',counts.no],['pending','pendientes',counts.pending]]){
+          const chip=document.createElement('span');chip.className='confirmation-state state-'+key;chip.textContent=value+' '+label;meta.append(chip);
+        }
+        if(counts.familyNo||counts.familyPending){const note=document.createElement('small');note.textContent=[counts.familyNo?'Familia no asiste':'',counts.familyPending?'Familia sin respuesta':''].filter(Boolean).join(' · ');meta.append(note);}
+        bar.append(info);
+        const response=guests.find(g=>!g._pending),buttons=[];
+        if(response)buttons.push(deleteAttendanceButton('Eliminar confirmación familiar',b=>removeAttendance(response,true,b)));
+        else if(guests.length>1&&first.invitacion_id){const button=document.createElement('button');button.type='button';button.className='mini-button';button.textContent='Confirmar invitación';button.onclick=()=>editPending(first);buttons.push(button);}
+        if(buttons.length)bar.append(confirmationMenu(buttons));
+        cell.append(bar);group.append(cell);body.append(group);
+        for(const g of shown){const r=normalizeRow(g),row=document.createElement('tr');row.className='confirmation-person-row';
+          td(row,'Persona',r.asistente+(g._familyUnit?' (familia)':''));
+          const state=attendanceState(g),status=document.createElement('span');status.className='confirmation-state state-'+state;status.textContent=state==='si'?'✓ Sí asistiré':state==='no'?'× No asistiré':'· Por confirmar';td(row,'Estado',status);
+          td(row,'Contacto',r.contacto||'Sin contacto');td(row,'Acciones',confirmationMenu(Array.from(rowAction(g).children)));body.append(row);
+        }
       }
-      if(!visible.length){const p=document.createElement('p');p.className='empty-text';p.textContent='No hay registros en esta categoría.';section.append(p);}
+      table.append(body);
+      if(visible.length)section.append(table);else{const p=document.createElement('p');p.className='empty-text';p.textContent='No hay registros en esta categoría.';section.append(p);}
       container.append(section);
     }
     renderFamilies=function(){
