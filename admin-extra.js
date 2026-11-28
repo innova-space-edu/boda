@@ -592,6 +592,64 @@
     renderCreateListPicker();
   }
 
+  function setupCompactInvitationComposer() {
+    const section=document.getElementById('createSection'),side=document.getElementById('inviteSideSelect'),deadline=document.getElementById('createInviteDeadline'),grid=section?.querySelector('.mode-grid'),picker=document.getElementById('createListPicker');
+    if(!section||!side||!deadline||!grid||!picker||document.getElementById('compactInvitationComposer'))return;
+    const owner=side.closest('.invite-owner-selection'),date=deadline.closest('.invite-owner-selection');
+    const shell=document.createElement('div');shell.id='compactInvitationComposer';owner.before(shell);
+    const heading=(n,title,description)=>{const el=document.createElement('div');el.className='composer-heading';const badge=document.createElement('span'),info=document.createElement('div'),h=document.createElement('h3'),p=document.createElement('p');badge.textContent=n;h.textContent=title;p.textContent=description;info.append(h,p);el.append(badge,info);return el;};
+    const config=document.createElement('div');config.className='composer-config';config.append(owner,date);
+    shell.append(heading('1','Configuración','Elige el grupo, el plazo y la modalidad.'),config,grid);
+    const source=document.createElement('div');source.className='composer-source';
+    const select=document.createElement('button'),manual=document.createElement('button');
+    for(const [button,label] of [[select,'Desde la lista de novios'],[manual,'Ingresar manualmente']]){button.type='button';button.textContent=label;source.append(button);}
+    shell.append(heading('2','Invitados','Selecciona personas existentes o escribe nombres nuevos.'),source,picker);
+    const forms=['closedInviteForm','openInviteForm','companionInviteForm'].map(id=>document.getElementById(id)).filter(Boolean);
+    shell.append(heading('3','Personalizar y crear','Revisa los datos antes de generar el enlace.'),...forms);
+    const status=document.getElementById('inviteCreateStatus'),generated=document.getElementById('generatedInviteBox');
+    if(status)shell.append(status);if(generated)shell.append(generated);
+    const linkedToggle=document.createElement('label');linkedToggle.className='composer-linked-toggle';const check=document.createElement('input');check.type='checkbox';linkedToggle.append(check,document.createTextNode(' Mostrar personas que ya tienen enlace'));
+    picker.querySelector('.create-list-picker-controls')?.after(linkedToggle);
+    check.addEventListener('change',()=>picker.classList.toggle('composer-show-linked',check.checked));
+    function chooseSource(fromList){
+      if(createListBusy)return;
+      select.classList.toggle('active',fromList);manual.classList.toggle('active',!fromList);
+      select.setAttribute('aria-pressed',String(fromList));manual.setAttribute('aria-pressed',String(!fromList));
+      picker.hidden=!fromList;picker.open=fromList;
+      if(!fromList){createListSelectedIds.clear();renderCreateListPicker();}
+    }
+    select.onclick=()=>chooseSource(true);manual.onclick=()=>chooseSource(false);chooseSource(true);
+    const style=document.createElement('style');style.textContent=`
+      #compactInvitationComposer{background:#fffcf7;border:1px solid #e7ddcc;border-radius:20px;padding:24px;box-shadow:0 5px 20px #55452b09}
+      #compactInvitationComposer .composer-heading{display:flex;gap:12px;align-items:center;margin:20px 0 12px;padding-top:16px;border-top:1px solid #eee4d5}
+      #compactInvitationComposer .composer-heading:first-child{margin-top:0;padding-top:0;border:0}
+      .composer-heading>span{display:grid;place-items:center;flex:none;width:34px;height:34px;background:#e8eddf;color:#506044;border-radius:50%;font-weight:bold}
+      #compactInvitationComposer .composer-heading h3{margin:0;color:#795b2f;font-size:20px}
+      #compactInvitationComposer .composer-heading p{margin:4px 0 0;font-size:13px;color:#756c60}
+      .composer-config{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+      #compactInvitationComposer .invite-owner-selection,#compactInvitationComposer .form-card{box-shadow:none;border:0;background:transparent;padding:0;margin:0}
+      #compactInvitationComposer .invite-owner-selection select{max-width:none;width:100%}
+      #compactInvitationComposer .mode-grid{margin:12px 0 0;gap:10px}
+      #compactInvitationComposer .mode-card{padding:12px 14px;min-height:0;border-radius:12px;box-shadow:none}
+      #compactInvitationComposer .mode-card.active{background:#edf1e7;border-color:#82916f}
+      #compactInvitationComposer .mode-card strong{font-size:15px}
+      #compactInvitationComposer .mode-card span{font-size:12px}
+      .composer-source{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+      .composer-source button{border:1px solid #d9ccb6;background:#fffdf8;color:#795b2f;border-radius:9px;padding:9px 14px;cursor:pointer;font:inherit}
+      .composer-source button.active{background:#687858;color:#fff;border-color:#687858}
+      #compactInvitationComposer .create-list-picker{margin:0;padding:12px;border-radius:12px;box-shadow:none;background:#f8f5ee}
+      #compactInvitationComposer .create-list-picker[hidden]{display:none!important}
+      #compactInvitationComposer .create-list-picker:not(.composer-show-linked) .is-linked{display:none!important}
+      .composer-linked-toggle{display:flex!important;align-items:center;gap:6px;font-size:12px;margin:8px 0;color:#756c60}
+      .composer-linked-toggle input{width:auto!important;margin:0!important}
+      #compactInvitationComposer .create-list-picker-people{max-height:220px;overflow:auto}
+      #compactInvitationComposer .invite-mode-form h3{display:none}
+      #compactInvitationComposer textarea{min-height:80px;max-height:180px}
+      #compactInvitationComposer .green-button{border-radius:10px}
+      @media(max-width:700px){#compactInvitationComposer{padding:14px}.composer-config{grid-template-columns:1fr;gap:10px}#compactInvitationComposer .mode-grid{grid-template-columns:1fr}#compactInvitationComposer .composer-heading h3{font-size:18px}}
+    `;document.head.append(style);
+  }
+
   function setupDashboardStat() {
     const grid = document.querySelector('.dashboard-mini-grid');
     if (!grid || document.getElementById('companionLinksCount')) return;
@@ -2965,6 +3023,7 @@
 
   setupCreateMode();
   setupCreateFromWeddingList();
+  setupCompactInvitationComposer();
   setupDashboardStat();
   setupFilter();
   setupInvitationSideNavigation();
