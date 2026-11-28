@@ -3022,6 +3022,89 @@
   };
 
 
+
+  function setupPolishedDashboard(){
+    const root=document.getElementById('dashboardSection');if(!root||root.querySelector('.dash-quick'))return;
+    const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
+    const byId=id=>document.getElementById(id);
+    const metrics=root.querySelector('.metric-grid'),columns=root.querySelector('.dashboard-columns'),cards=Array.from(columns.children),left=cards[0],right=cards[1];
+    // Preserve legacy IDs and renderer compatibility while presenting the new summaries.
+    const legacy=el('div');legacy.hidden=true;root.append(legacy);
+    for(const id of ['visitasCount','familiasCount'])legacy.append(byId(id).closest('article'));
+    function metric(id,label,help,cls){
+      let value=byId(id),card=value?.closest('article');
+      if(!card){card=el('article',undefined,'metric-card');value=el('strong','—');value.id=id;card.append(el('span'),value,el('small'))}
+      card.querySelector('span').textContent=label;card.querySelector('small').textContent=help;card.classList.add('dash-kpi',cls||'dash-neutral');metrics.append(card);return card;
+    }
+    metric('dashPeople','Invitados identificados','Personas de ambos grupos','dash-neutral');
+    metric('linksCount','Invitaciones creadas','Enlaces personalizados','dash-neutral');
+    metric('respondidasCount','Invitaciones respondidas','Respuestas de grupos','dash-neutral');
+    metric('asistentesCount','Sí asistirán','Primera confirmación','dash-yes');
+    metric('noAsistenCount','No asistirán','Primera confirmación','dash-no');
+    metric('dashPending','Pendientes','Personas sin respuesta','dash-pending');
+    const quick=el('div',undefined,'dash-quick');quick.append(el('h2','Accesos rápidos'));
+    const qgrid=el('div',undefined,'dash-quick-grid');
+    for(const [target,label,icon] of [['createSection','Crear invitación','＋'],['familiesSection','Confirmaciones','✓'],['guestsSection','Asistentes','♙'],['reconfirmCreateSection','Reconfirmar','↻'],['reconfirmResultsSection','Resultados definitivos','▤'],['weddingListsSection','Lista de novios','☷']]){
+      const b=el('button',undefined,'dash-quick-button');b.type='button';b.append(el('span',icon,'dash-quick-icon'),el('strong',label),el('span','›','dash-arrow'));b.onclick=()=>{const nav=document.querySelector('.nav-item[data-section="'+target+'"]');if(nav)nav.click()};qgrid.append(b)
+    }quick.append(qgrid);metrics.after(quick);
+    left.querySelector('.card-heading h2').textContent='Primera confirmación';
+    left.querySelector('.card-heading p').textContent='Progreso de las invitaciones y asistencia por grupo.';
+    const sideTable=el('div',undefined,'dash-side-table'),familyNote=el('p','','dash-note');left.append(el('h3','Invitados por grupo','dash-subtitle'),sideTable,familyNote);
+    const recon=el('article',undefined,'dashboard-card dash-recon'),reconHeader=el('div',undefined,'dash-recon-header'),reconTitle=el('div');reconTitle.append(el('h2','Confirmación definitiva'),el('p','Segunda confirmación de quienes aceptaron la invitación.','dash-note'));const go=el('button','Ver resultados','mini-button compact-button');go.type='button';go.onclick=()=>document.querySelector('.nav-item[data-section="reconfirmResultsSection"]')?.click();reconHeader.append(reconTitle,go);const reconStats=el('div',undefined,'dash-recon-stats'),reconProgress=el('div',undefined,'dash-recon-progress'),reconCaption=el('p','Cargando resultados…','dash-note');recon.append(reconHeader,reconStats,reconProgress,reconCaption);columns.after(recon);
+    right.querySelector('.card-heading p').textContent='Últimos enlaces creados y su estado.';
+    const style=el('style');style.textContent=`
+      #dashboardSection .metric-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:16px}
+      #dashboardSection .dash-kpi{min-height:0;padding:14px 12px;border-radius:14px;box-shadow:none}
+      #dashboardSection .dash-kpi strong{font-size:clamp(25px,2.5vw,34px);margin:7px 0 4px;line-height:1.1}
+      #dashboardSection .dash-kpi span{font-size:11px;line-height:1.35;letter-spacing:.035em}
+      #dashboardSection .dash-kpi small{font-size:11px;line-height:1.35}
+      #dashboardSection .dash-yes{background:#eef2e7;border-color:#d8e2cb}#dashboardSection .dash-yes strong{color:#46623e}
+      #dashboardSection .dash-no{background:#faf0ed;border-color:#ebd8d0}#dashboardSection .dash-no strong{color:#925448}
+      #dashboardSection .dash-pending{background:#fbf3df;border-color:#eadcba}#dashboardSection .dash-pending strong{color:#876823}
+      #dashboardSection .dash-quick{margin:16px 0 20px}#dashboardSection .dash-quick h2{font-size:17px;color:#795b2f;margin:0 0 10px}
+      #dashboardSection .dash-quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+      #dashboardSection .dash-quick-button{display:flex;align-items:center;gap:9px;text-align:left;min-width:0;padding:10px;border:1px solid #e3d9c7;border-radius:10px;background:#fffcf7;color:#554b39;font:inherit;cursor:pointer}
+      #dashboardSection .dash-quick-button:hover{background:#edf1e7;border-color:#a6b295}#dashboardSection .dash-quick-button strong{font-size:13px;flex:1;overflow-wrap:anywhere}
+      #dashboardSection .dash-quick-icon{display:grid;place-items:center;flex:0 0 28px;height:28px;background:#e8eddf;color:#526747;border-radius:8px;font-size:18px}#dashboardSection .dash-arrow{color:#a58a52}
+      #dashboardSection .dashboard-columns{align-items:start;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px}
+      #dashboardSection .dashboard-card{padding:18px;border-radius:16px;min-height:0;height:auto;box-shadow:0 4px 16px #55452b08}
+      #dashboardSection .card-heading h2,#dashboardSection .dash-recon h2{font-size:21px;margin:0 0 5px;color:#795b2f}
+      #dashboardSection .card-heading p{font-size:13px;margin:0;color:#786c5b}
+      #dashboardSection .dashboard-mini-grid{gap:6px;margin-top:12px}#dashboardSection .dashboard-mini-grid>div{padding:10px;border-radius:9px}#dashboardSection .dashboard-mini-grid strong{font-size:22px}
+      #dashboardSection .dash-subtitle{font-size:15px;color:#795b2f;margin:16px 0 8px}
+      #dashboardSection .dash-side-table{overflow-x:auto}#dashboardSection .dash-side-table table{width:100%;border-collapse:collapse;text-align:right;font-size:13px}
+      #dashboardSection .dash-side-table th,#dashboardSection .dash-side-table td{padding:9px 5px;border-bottom:1px solid #eee5d6;white-space:nowrap}#dashboardSection .dash-side-table th:first-child{text-align:left}#dashboardSection .dash-side-table thead{color:#795b2f;background:#f5f0e7}
+      #dashboardSection .dash-note{font-size:12px;color:#756c60;line-height:1.5;margin:8px 0 0}#dashboardSection .dash-recon{margin-top:14px}
+      #dashboardSection .dash-recon-header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+      #dashboardSection .dash-recon-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}#dashboardSection .dash-recon-stats>div{padding:8px 10px;border-left:2px solid #d8c5a4}#dashboardSection .dash-recon-stats strong{display:block;font-size:24px}#dashboardSection .dash-recon-stats span{font-size:12px}
+      #dashboardSection .dash-recon-progress{height:8px;background:#e9dfcf;border-radius:8px;overflow:hidden;display:flex}#dashboardSection .dash-recon-progress span{height:100%}
+      #dashboardSection .recent-item{padding:10px 12px;gap:8px;background:#f8f4ec;border-radius:9px}#dashboardSection .recent-item strong{font-size:14px;overflow-wrap:anywhere}#dashboardSection .recent-item span{font-size:12px}#dashboardSection .recent-item b{font:600 10px system-ui;white-space:nowrap;border-radius:12px;padding:5px 8px;background:#fbf2dc;color:#876823}#dashboardSection .recent-item b.dash-answered{background:#eaf1e3;color:#3c5739}
+      @media(max-width:1200px){#dashboardSection .metric-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+      @media(max-width:750px){#dashboardSection .dashboard-columns{grid-template-columns:1fr}#dashboardSection .dash-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#dashboardSection .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#dashboardSection .dash-recon-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    `;document.head.append(style);
+    const previous=renderDashboard;
+    renderDashboard=function(visits){
+      previous(visits);
+      const rows=buildAttendanceDirectory(allGuests,allInvites,weddingListRows),counts=attendanceCounts(rows);
+      byId('dashPeople').textContent=counts.si+counts.no+counts.pending;byId('asistentesCount').textContent=counts.si;byId('noAsistenCount').textContent=counts.no;byId('dashPending').textContent=counts.pending;
+      const table=el('table'),thead=el('thead'),header=el('tr');for(const name of ['Grupo','Sí','No','Pend.','Total']){const th=el('th',name);th.scope='col';header.append(th)}thead.append(header);table.append(thead);const body=el('tbody');
+      for(const side of ['novio','novia','sin_lado']){const subset=rows.filter(r=>r._side===side);if(side==='sin_lado'&&!subset.length)continue;const c=attendanceCounts(subset),tr=el('tr'),th=el('th',side==='novio'?'Novio':side==='novia'?'Novia':'Sin asignar');th.scope='row';tr.append(th);for(const [v,color] of [[c.si,'#46623e'],[c.no,'#925448'],[c.pending,'#876823'],[c.si+c.no+c.pending,'']]){const td=el('td',String(v));if(color)td.style.color=color;tr.append(td)}body.append(tr)}table.append(body);sideTable.replaceChildren(table);
+      familyNote.textContent=(counts.familyNo||counts.familyPending)?'Familias sin número conocido: '+counts.familyNo+' no asisten y '+counts.familyPending+' pendientes. No se cuentan como personas.':'Recuento de personas identificadas, consistente con Asistentes y Confirmaciones.';
+      const recent=byId('recentInvites');for(const [index,row] of Array.from(recent.querySelectorAll('.recent-item')).entries()){const inv=allInvites[index];if(!inv)continue;const state=row.querySelector('b');if(inv.respondida_at)state?.classList.add('dash-answered');const detail=row.querySelector('span');if(detail&&inv.created_at){const d=new Date(inv.created_at);if(!Number.isNaN(d.getTime()))detail.textContent+=' · '+new Intl.DateTimeFormat('es-CL',{day:'numeric',month:'short',timeZone:'America/Santiago'}).format(d)}}
+    };
+    async function refreshDefinitive(){
+      try{const [a,b]=await Promise.all([client.from('reconfirmaciones').select('id,activa'),client.from('reconfirmacion_invitados').select('enlace_id,lista_id,invitado_id,respuesta')]);if(a.error||b.error)throw a.error||b.error;
+      const active=new Set((a.data||[]).filter(r=>r.activa).map(r=>r.id)),norm=v=>String(v||'').trim().toLowerCase();
+      const eligible=new Set(weddingListRows.filter(l=>['novio','novia'].includes(l.lado)&&l.asistencia_estado==='si').map(l=>'l:'+l.id));
+      for(const g of buildAttendanceDirectory(allGuests,allInvites,weddingListRows)){if(g._pending||g._familyUnit||g._manualListId||g.asistencia!=='Sí asistiré'||!['novio','novia'].includes(g._side))continue;if(weddingListRows.some(l=>l.invitacion_id===g.invitacion_id&&norm(l.nombre)===norm(g.nombre)))continue;eligible.add('g:'+g.id)}
+      const rows=(b.data||[]).filter(r=>active.has(r.enlace_id)&&eligible.has(r.lista_id?'l:'+r.lista_id:'g:'+r.invitado_id)),yes=rows.filter(r=>r.respuesta==='si').length,no=rows.filter(r=>r.respuesta==='no').length,pending=rows.filter(r=>!r.respuesta).length,missing=Math.max(0,eligible.size-rows.length);
+      reconStats.replaceChildren();reconProgress.replaceChildren();for(const [label,n,color] of [['Sí asistirán',yes,'#46623e'],['No asistirán',no,'#925448'],['Sin respuesta',pending,'#a68a4c'],['Sin enlace',missing,'#9b9181']]){const cell=el('div'),v=el('strong',String(n));v.style.color=color;cell.append(v,el('span',label));reconStats.append(cell);if(n&&eligible.size){const bar=el('span');bar.style.width=(100*n/eligible.size)+'%';bar.style.background=color;reconProgress.append(bar)}}reconCaption.textContent=(yes+no)+' de '+eligible.size+' personas respondieron · '+(eligible.size?Math.round((yes+no)*100/eligible.size):0)+' %';
+      }catch(e){reconCaption.textContent='No se pudieron actualizar los resultados definitivos.';console.error(e)}
+    }
+    const load=loadAdminData;loadAdminData=async function(){await load();if(root.classList.contains('active'))await refreshDefinitive()};
+    document.querySelector('.nav-item[data-section="dashboardSection"]')?.addEventListener('click',()=>loadAdminData().catch(console.error));
+  }
+
   function setupReconfirmation(){
     const menu=document.getElementById('adminMobileMenu'),base=document.getElementById('createSection');
     if(!menu||!base)return;
@@ -3107,6 +3190,7 @@
   patchRenderers();
   patchAttendanceDeletionRenderers();
   setupReconfirmation();
+  setupPolishedDashboard();
   setupGeneratedShareControls();
 
   if (!document.getElementById('adminPanel').classList.contains('hidden')) loadAdminData();
