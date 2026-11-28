@@ -863,19 +863,20 @@
     const h=document.createElement('h3');h.textContent=attendanceSideTitle(side);section.append(h);
     const counts=attendanceCounts(rows);
     const summary=document.createElement('div');summary.className='attendance-side-metrics';
-    const current=attendanceFilters[kind][side]||'all';
+    const current=kind==='guests'?'si':(attendanceFilters[kind][side]||'all');
+    if(kind==='guests')section.classList.add('confirmed-attendance-panel');
     for(const [key,label,value] of [['si','Sí asisten',counts.si],['no','No asisten',counts.no],['pending','Sin respuesta',counts.pending]]){
       const button=document.createElement('button');button.type='button';button.className='attendance-side-metric'+(current===key?' selected':'');button.setAttribute('aria-pressed',String(current===key));
       const count=document.createElement('strong');count.textContent=value;
       const text=document.createElement('span');text.textContent=label;button.append(count,text);
       const extra=key==='no'?counts.familyNo:key==='pending'?counts.familyPending:0;
       if(extra){const note=document.createElement('small');note.textContent='+ '+extra+' familia(s)';button.append(note);}
-      button.onclick=()=>{attendanceFilters[kind][side]=current===key?'all':key;rerender();};summary.append(button);
+      if(kind==='guests'){button.disabled=true;button.classList.add('metric-'+key);button.removeAttribute('aria-pressed');}else button.onclick=()=>{attendanceFilters[kind][side]=current===key?'all':key;rerender();};summary.append(button);
     }
     section.append(summary);
     const toolbar=document.createElement('div');toolbar.className='attendance-side-toolbar';
     const all=document.createElement('button');all.type='button';all.className='mini-button compact-button';all.textContent='Ver todos';all.setAttribute('aria-pressed',String(current==='all'));all.onclick=()=>{attendanceFilters[kind][side]='all';rerender();};
-    const text=document.createElement('span');text.textContent='Personas identificadas; las familias sin número conocido se cuentan aparte.';toolbar.append(all,text);section.append(toolbar);
+    const text=document.createElement('span');text.textContent='Personas identificadas; las familias sin número conocido se cuentan aparte.';if(kind==='guests'){const title=document.createElement('strong');title.textContent='✓ Asistencia confirmada';text.textContent=counts.si+' personas confirmadas · Las familias sin número conocido se cuentan aparte.';toolbar.append(title,text);}else toolbar.append(all,text);section.append(toolbar);
     return {section,visible:current==='all'?rows:rows.filter(g=>attendanceState(g)===current)};
   }
 
@@ -916,6 +917,21 @@
       .attendance-row-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.attendance-row-actions .mini-button{width:auto!important;margin:0!important;min-width:0!important}.attendance-row-actions button:disabled{opacity:.45;cursor:not-allowed}
       .attendance-side-panel .family-card{margin:10px 0}.attendance-side-panel .admin-table-wrap{overflow-x:auto}
       @media(max-width:480px){.attendance-side-panel{padding:10px}.attendance-side-metric{padding:9px 6px}.attendance-side-metric strong{font-size:20px}}
+      #attendanceGuestSides .confirmed-attendance-panel{background:#fffcf7;border:1px solid #e8dece;padding:22px;border-radius:20px;box-shadow:0 5px 20px #55452b09}
+      #attendanceGuestSides .confirmed-attendance-panel>h3{font-size:23px;border-bottom:1px solid #eee4d5;padding-bottom:14px;margin-bottom:16px}
+      #attendanceGuestSides .attendance-side-metrics{gap:12px;margin-bottom:16px}
+      #attendanceGuestSides .attendance-side-metric{padding:16px;border-radius:14px;cursor:default;opacity:1;box-shadow:none}
+      #attendanceGuestSides .metric-si{background:#eaf1e3;color:#3c5739;border-color:#cbdac1}
+      #attendanceGuestSides .metric-no{background:#faeeeb;color:#925448;border-color:#eed5ce}
+      #attendanceGuestSides .metric-pending{background:#fbf2dc;color:#876823;border-color:#ead9af}
+      #attendanceGuestSides .attendance-side-toolbar{justify-content:space-between;padding:8px 0;color:#70685e}
+      #attendanceGuestSides .attendance-side-toolbar strong{color:#486042;font-size:14px}
+      #attendanceGuestSides .admin-table td{padding:12px 10px;vertical-align:middle}
+      #attendanceGuestSides .admin-table th{padding:12px 10px}
+      #attendanceGuestSides .admin-table tbody tr:nth-child(even){background:#f8f5ee}
+      #attendanceGuestSides .confirmed-status{display:inline-block;background:#eaf1e3;color:#3c5739;border-radius:20px;padding:5px 9px;font-size:12px;white-space:nowrap}
+      #attendanceGuestSides .attendance-row-actions .mini-button{font-size:12px;padding:6px 9px;min-height:0;line-height:1.25}
+      @media(max-width:600px){#attendanceGuestSides .confirmed-attendance-panel{padding:12px}#attendanceGuestSides .attendance-side-metrics{gap:6px}#attendanceGuestSides .attendance-side-metric{padding:10px 6px}#attendanceGuestSides .admin-table td{padding:9px}}
     `;document.head.append(css);
     const td=(tr,label,value)=>{
       const cell=document.createElement('td');cell.dataset.label=label;
@@ -996,10 +1012,10 @@
         const head=document.createElement('thead'),tr=document.createElement('tr');
         for(const label of ['Familia','Asistente','Estado','Contacto','Mensaje','WhatsApp','Acciones']){const th=document.createElement('th');th.textContent=label;tr.append(th);}head.append(tr);table.append(head);
         const body=document.createElement('tbody');
-        for(const g of visible){const r=normalizeRow(g),tr=document.createElement('tr');
-          td(tr,'Familia',r.familia);td(tr,'Asistente',r.asistente+(g._familyUnit?' (familia)':''));td(tr,'Estado',r.estado);td(tr,'Contacto',r.contacto||'Sin contacto');td(tr,'Mensaje',r.mensaje||'-');
+        for(const g of [...visible].sort((a,b)=>String(a.nombre||'').localeCompare(String(b.nombre||''),'es'))){const r=normalizeRow(g),tr=document.createElement('tr');
+          td(tr,'Familia',r.familia);td(tr,'Asistente',r.asistente+(g._familyUnit?' (familia)':''));const status=document.createElement('span');status.className='confirmed-status';status.textContent='✓ Confirmado';td(tr,'Estado',status);td(tr,'Contacto',r.contacto||'Sin contacto');td(tr,'Mensaje',r.mensaje||'-');
           td(tr,'WhatsApp',makeWhatsapp(r.contacto,r.asistente)||'-');td(tr,'Acciones',rowAction(g));body.append(tr);}
-        if(!visible.length){const row=document.createElement('tr'),cell=document.createElement('td');cell.colSpan=7;cell.textContent='No hay registros en esta categoría.';row.append(cell);body.append(row);}
+        if(!visible.length){const row=document.createElement('tr'),cell=document.createElement('td');cell.colSpan=7;cell.textContent='Aún no hay asistentes confirmados en este grupo.';row.append(cell);body.append(row);}
         table.append(body);wrap.append(table);section.append(wrap);guestContainer.append(section);
       }
     };
