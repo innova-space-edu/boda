@@ -47,6 +47,7 @@
         <button class="nav-item" data-section="linksSection">Invitaciones</button>
         <button class="nav-item" data-section="familiesSection">Confirmaciones</button>
         <button class="nav-item" data-section="guestsSection">Asistentes</button>
+        <button class="nav-item" data-section="gallerySection">Galería de recuerdos</button>
       </nav>
 
       <div class="sidebar-footer">
@@ -239,6 +240,14 @@
           </table>
         </div>
       </section>
+      <section class="dashboard-section" id="gallerySection">
+        <article class="dashboard-card"><div class="card-heading"><div><h2>Galería de recuerdos</h2><p>Gestiona las publicaciones y el acceso de los invitados.</p></div><button type="button" class="mini-button" id="galleryRefresh">Actualizar</button></div>
+        <p id="galleryAdminStatus" role="status">Selecciona esta sección para conectar.</p><div id="galleryMetrics" class="metric-grid"></div></article>
+        <article class="dashboard-card"><h2>Acceso y QR</h2><div id="galleryAccess"></div><img id="galleryQr" alt="QR privado de invitados" hidden style="width:min(220px,100%);height:auto;margin:16px 0"><div id="galleryControls" style="display:flex;flex-wrap:wrap;gap:8px"></div></article>
+        <article class="dashboard-card"><h2>Publicaciones</h2><div id="galleryPosts"></div></article>
+        <article class="dashboard-card"><h2>Mensajes y comentarios</h2><div id="galleryMessages"></div></article>
+        <article class="dashboard-card"><h2>Autorizaciones individuales</h2><div id="galleryGrants"></div></article>
+      </section>
     </section>
   </div>
 
@@ -344,7 +353,7 @@
     function setSection(sectionId) {
       document.querySelectorAll(".dashboard-section").forEach(s => s.classList.toggle("active", s.id === sectionId));
       document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.section === sectionId));
-      const titles = {dashboardSection:"Dashboard",createSection:"Crear invitación",linksSection:"Invitaciones",familiesSection:"Confirmaciones",guestsSection:"Asistentes"};
+      const titles = {dashboardSection:"Dashboard",createSection:"Crear invitación",linksSection:"Invitaciones",familiesSection:"Confirmaciones",guestsSection:"Asistentes",gallerySection:"Galería de recuerdos"};
       document.getElementById("sectionTitle").textContent = titles[sectionId] || "Administrador";
       if (sectionId === "linksSection") window.dispatchEvent(new Event("admin:invitations-opened"));
       window.scrollTo({top:0,behavior:"smooth"});
@@ -493,5 +502,6 @@
 
     (async function(){ const s=await client.auth.getSession(); if(s.data.session?.user?.email===ADMIN_EMAIL) showPanel(); })();
   </script>
+  <script defer src="assets/gallery-admin.js"></script>
 </body>
 </html>
