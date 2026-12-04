@@ -6,6 +6,7 @@
   <title>Administrador | Carolina & Esthefano</title>
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="admin-dashboard.css" />
+  <link rel="stylesheet" href="assets/gallery-admin.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
 </head>
@@ -241,13 +242,23 @@
         </div>
       </section>
       <section class="dashboard-section" id="gallerySection">
-        <article class="dashboard-card"><div class="card-heading"><div><h2>Galería de recuerdos</h2><p>Gestiona las publicaciones y el acceso de los invitados.</p></div><button type="button" class="mini-button" id="galleryRefresh">Actualizar</button></div>
-        <p id="galleryAdminStatus" role="status">Selecciona esta sección para conectar.</p><div id="galleryMetrics" class="metric-grid"></div></article>
-        <article class="dashboard-card"><h2>Acceso y QR</h2><div id="galleryAccess"></div><img id="galleryQr" alt="QR privado de invitados" hidden style="width:min(220px,100%);height:auto;margin:16px 0"><div id="galleryControls" style="display:flex;flex-wrap:wrap;gap:8px"></div></article>
-        <article class="dashboard-card"><h2>Procesamiento multimedia</h2><p id="galleryVideoMode" role="status">Consultando el servidor…</p><div id="galleryVideoQueue" class="metric-grid"></div></article>
-        <article class="dashboard-card"><h2>Publicaciones</h2><div id="galleryPosts"></div></article>
-        <article class="dashboard-card"><h2>Mensajes y comentarios</h2><div id="galleryMessages"></div></article>
-        <article class="dashboard-card"><h2>Autorizaciones individuales</h2><div id="galleryGrants"></div></article>
+        <div class="ga-layout">
+          <article class="dashboard-card ga-summary">
+            <div class="ga-heading"><div><span class="ga-eyebrow">ADMINISTRACIÓN · RECUERDOS</span><h2>Resumen de la galería</h2><p>Publicaciones, acceso y almacenamiento en el Dell.</p></div><div class="ga-actions" id="galleryHeaderActions"><button type="button" class="mini-button" id="galleryRefresh">Actualizar</button></div></div>
+            <p id="galleryAdminStatus" role="status">Selecciona esta sección para conectar.</p>
+            <div id="galleryMetrics" class="metric-grid"></div>
+          </article>
+          <article class="dashboard-card ga-access-card">
+            <div class="ga-heading"><div><h2>Acceso y QR</h2><p>Controla quién puede entrar a la galería.</p></div></div>
+            <div class="ga-access-body"><div class="ga-qr-frame"><img id="galleryQr" alt="QR privado de invitados" hidden><span id="galleryQrPlaceholder">QR no disponible</span></div><div class="ga-access-info"><div id="galleryAccess" aria-live="polite"></div><div id="galleryControls" class="ga-actions"></div></div></div>
+          </article>
+          <article class="dashboard-card ga-processing">
+            <div class="ga-heading"><div><h2>Procesamiento multimedia</h2><p id="galleryVideoMode" role="status">Consultando el servidor…</p></div></div><div id="galleryVideoQueue" class="metric-grid"></div>
+          </article>
+          <article class="dashboard-card ga-publications"><div class="ga-heading"><div><h2>Publicaciones</h2><p>Revisa los archivos y decide cuáles aparecen en la galería.</p></div></div><div id="galleryPosts" class="ga-list"></div></article>
+          <article class="dashboard-card ga-messages"><div class="ga-heading"><div><h2>Mensajes y comentarios</h2><p>Moderación de los recuerdos compartidos.</p></div></div><div id="galleryMessages" class="ga-list"></div></article>
+          <article class="dashboard-card ga-grants"><div class="ga-heading"><div><h2>Autorizaciones individuales</h2><p>Permite el acceso mediante enlaces privados.</p></div></div><div id="galleryGrants" class="ga-list"></div></article>
+        </div>
       </section>
     </section>
   </div>
