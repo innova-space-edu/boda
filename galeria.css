@@ -10,3 +10,5 @@
 
 /* V27: complete timeline for segmented video */
 #mediaView .long-label{font-size:14px;text-align:center;margin:10px 0;color:#536747}#mediaView input[type=range]{width:100%;accent-color:#687858}#mediaView .long-info{font-size:13px;color:#92703d;text-align:center}#mediaView video{max-height:65dvh}#mediaView .actions{flex-wrap:wrap;justify-content:center;margin:12px 0}
+
+.share-dialog .actions{flex-wrap:wrap;justify-content:flex-start}.share-dialog img{display:block;max-width:100%;max-height:240px;object-fit:contain;margin:10px auto}.share-dialog img[hidden],.share-dialog button[hidden]{display:none}.share-info{font-size:13px;color:#776e5f}
